@@ -227,7 +227,7 @@ function respawn() {
 
 function tick(dt) {
   time += dt;
-  storyTick(dt); enterTick(dt); cineTick(dt);
+  storyTick(dt); enterTick(dt); cineTick(dt); loreTick(dt);
   updateAim(dt);
   if (!rewind(dt)) {
     if (phase === 'play') {
@@ -1238,8 +1238,28 @@ function enterTick(dt) {                                   // Sprig walks in fro
 /* the ending: Sprig looks out over the valley, and we see what was taken */
 let cineT = 0, afterCine = false;
 const subs = () => document.querySelectorAll('#cine .sub');
-const cineBeats = [[3, 0, 1], [6.6, 0, 0], [7.4, 1, 1], [10.2, 1, 0], [10.9, 2, 1], [19, 2, 0]];
+const cineBeats = [[3, 0, 1], [6.6, 0, 0], [7.4, 1, 1], [10.2, 1, 0], [10.9, 2, 1], [16.4, 2, 0], [17.6, 3, 1], [21, 3, 0], [21.8, 4, 1], [26, 4, 0]];
+
+/* the story while you climb: each beat plays once, when Sprig first stands at its height */
+const LORE = window.SPRIG_LORE || [];
+let loreNext = 0, loreQ = [], loreT = 0, loreOn = false, giftSaid = false, giftReady = false;
+function loreReset() { loreNext = 0; loreQ = []; loreT = 0; loreOn = false; giftSaid = giftReady = false; $('lore').classList.remove('show'); }
+function loreTick(dt) {
+  if (phase === 'play' && s.mode === 'rest' && !rewinding) {
+    const h = SIM.FLOOR - s.y;
+    let n = loreNext; while (n < LORE.length && h >= LORE[n].at) n++;
+    // a big skip (the test shortcut) plays only the newest beat; the ones passed over are dropped
+    if (n > loreNext) { loreQ.push(...LORE[n - 1].lines); if (LORE.slice(loreNext, n).some(b => b.gift)) giftReady = true; loreNext = n; }
+  }
+  if (rewinding && giftReady && !giftSaid && window.SPRIG_GIFT_LINE) { giftSaid = true; loreQ.unshift(window.SPRIG_GIFT_LINE); }
+  if (phase !== 'play') return;
+  loreT -= dt;
+  if (loreT > 0) return;
+  if (loreOn) { $('lore').classList.remove('show'); loreOn = false; loreT = .8; return; }
+  if (loreQ.length) { const l = loreQ.shift(); $('lore').textContent = l; $('lore').classList.add('show'); loreOn = true; loreT = 2 + l.length * .055; }
+}
 function win() {
+  loreQ = []; loreOn = false; $('lore').classList.remove('show');
   phase = 'cine'; cineT = -1.2;
   document.body.classList.add('cine');
   $('cine').hidden = false; subs().forEach(el => el.classList.remove('show'));
@@ -1247,7 +1267,7 @@ function win() {
 function cineTick(dt) {
   if (phase !== 'cine') return;
   const was = cineT; cineT += dt;
-  for (const [at, i, on] of cineBeats) if (was <= at && cineT > at) subs()[i].classList.toggle('show', !!on);
+  for (const [at, i, on] of cineBeats) if (was <= at && cineT > at) subs().forEach((el, k) => { if (k === i) el.classList.toggle('show', !!on); else if (on) el.classList.remove('show'); });
   if (cineT >= SPRIG_CINE.END) endCine();
 }
 function endCine() {
@@ -1261,7 +1281,7 @@ function showEnd() {
   $('end').hidden = false; $('again').focus();
 }
 function again() {
-  afterCine = false; prog.dew = []; prog.cp = 0; opened.clear(); opened.add(0);
+  afterCine = false; loreReset(); prog.dew = []; prog.cp = 0; opened.clear(); opened.add(0);
   respawn(); clock = 0; timing = false; phase = 'play'; $('end').hidden = true; s.x = 190;
 }
 
@@ -1338,7 +1358,7 @@ s.x = 600; s.y = 2780;                                    // on the menu, Sprig 
 for (let i = 0; i < 240; i++) simStep();
 follow(1);
 function startJourney() {                                 // from the menu: the story, then Sprig walks in from the left
-  s = SIM.newState(world, 0); history = []; sand = MAX_SAND;
+  s = SIM.newState(world, 0); history = []; sand = MAX_SAND; loreReset();
   for (let i = 0; i < 240; i++) simStep();
   s.x = world.entry; look.still = 0;
   phase = 'story'; storyT = 0; $('story').hidden = false;
@@ -1352,5 +1372,5 @@ function frame(now) {
 }
 requestAnimationFrame(frame);
 
-window.sprig = { get s() { return s; }, set s(v) { s = v; }, world, prog, get sand() { return sand; }, get history() { return history; }, fling, aim, look, toScreen, startJourney, get phase() { return phase; }, get cineT() { return cineT; }, set cineT(v) { cineT = v; }, win };
+window.sprig = { get s() { return s; }, set s(v) { s = v; }, world, prog, get sand() { return sand; }, get history() { return history; }, fling, aim, look, toScreen, startJourney, get phase() { return phase; }, get loreNext() { return loreNext; }, get cineT() { return cineT; }, set cineT(v) { cineT = v; }, win };
 })();

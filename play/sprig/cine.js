@@ -286,7 +286,7 @@ function bough(deadness, t) {
 }
 
 /* ---------- the timeline ---------- */
-const CUT = 14.6, END = 24.5;
+const CUT = 14.6, END = 28.5;
 function update(dt, t, stacks) {
   if (t < CUT) return;
   if (stacks) for (const [sx, sy] of stacks) if (Math.random() < dt * 9) smoke.push({ x: sx, y: sy, vx: -18 - Math.random() * 14, vy: -26 - Math.random() * 10, r: 6, t: 0, life: 6 + Math.random() * 3, dark: Math.random() < .5 });
