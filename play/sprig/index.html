@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Sprig</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#1b4632">
+<link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="style.css">
+</head>
+<body class="in-menu">
+<canvas id="c" aria-label="Sprig, a round little seed, at the bottom of a green gorge"></canvas>
+
+<div id="menu">
+  <div class="side">
+    <header class="brand">
+      <svg class="acorn" viewBox="0 0 64 72" aria-hidden="true">
+        <path d="M32 18c-6-9-16-10-22-6 6 1 13 4 18 9zM33 18c4-8 13-11 20-8-6 2-12 5-16 10z" fill="#8be05a"/><path d="M32 22c0-6 1-9 3-12" stroke="#4f9e45" stroke-width="3" fill="none" stroke-linecap="round"/>
+        <path d="M10 44c0 14 10 24 22 26 12-2 22-12 22-26z" fill="#f2d6a2"/><path d="M10 44c0 14 10 24 22 26-8-4-14-13-14-26z" fill="#cf9d62"/>
+        <circle cx="26" cy="51" r="3.4" fill="#1d1512"/><circle cx="40" cy="51" r="3.4" fill="#1d1512"/><circle cx="27.2" cy="49.6" r="1.1" fill="#fff"/><circle cx="41.2" cy="49.6" r="1.1" fill="#fff"/>
+        <path d="M6 44c0-14 12-22 26-22s26 8 26 22z" fill="#8d5c35"/><path d="M6 44c0-14 12-22 26-22-10 3-18 10-19 22z" fill="#5a371e"/><path d="M6 42h52v4H6z" fill="#e3a566" opacity=".55"/>
+      </svg>
+      <h1>Sprig</h1>
+      <p>A little acorn. A very tall tree.</p>
+    </header>
+
+    <section class="screen on" data-screen="main" aria-label="Main menu">
+      <nav class="items">
+        <button type="button" data-go="acts"><i></i>Play</button>
+        <button type="button" data-go="settings"><i></i>Settings</button>
+        <button type="button" data-go="about"><i></i>About</button>
+      </nav>
+    </section>
+
+    <section class="screen" data-screen="acts" aria-label="Choose an act" hidden>
+      <h2>Choose an act</h2>
+      <div class="acts">
+        <button type="button" class="act" data-go="mode">
+          <span class="pic" style="background-image:url(/assets/art/sprig-treehouse.jpg)"></span>
+          <span class="txt"><small>Act 1</small><b>Learning to walk</b><span>The forest, the tallest oak, and the view from the top.</span></span>
+        </button>
+        <div class="act locked" aria-disabled="true">
+          <span class="pic"></span>
+          <span class="txt"><small>Act 2</small><b>Coming soon</b><span>Further than the forest.</span></span>
+        </div>
+        <div class="act locked" aria-disabled="true">
+          <span class="pic"></span>
+          <span class="txt"><small>Act 3</small><b>Coming soon</b><span>Still growing.</span></span>
+        </div>
+      </div>
+      <button type="button" class="back" data-back>Back</button>
+    </section>
+
+    <section class="screen" data-screen="mode" aria-label="Choose a mode" hidden>
+      <h2><small>Act 1 · Learning to walk</small>How do you want to play?</h2>
+      <div class="modes">
+        <button type="button" class="mode" data-start="journey">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 20c2-6 5-9 7-14 2 5 5 8 7 14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><circle cx="12" cy="5" r="2" fill="currentColor"/></svg>
+          <b>Journey</b><span>The story. Climb at your own pace, and rewind any mistake.</span>
+        </button>
+        <div class="mode locked" aria-disabled="true">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 4 6v6c0 5 3.5 8 8 9 4.5-1 8-4 8-9V6z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>
+          <b>Survive</b><span>Coming soon. How high can you get?</span>
+        </div>
+      </div>
+      <button type="button" class="back" data-back>Back</button>
+    </section>
+
+    <section class="screen" data-screen="settings" aria-label="Settings" hidden>
+      <h2>Settings</h2>
+      <div class="toggles">
+        <button type="button" class="toggle" role="switch" data-set="motion"><b>Reduced motion</b><span>Calmer effects, no screen sway</span><i></i></button>
+        <button type="button" class="toggle" role="switch" data-set="tip"><b>Controls hint</b><span>Show how to play at the bottom</span><i></i></button>
+        <button type="button" class="toggle" role="switch" data-set="clock"><b>Timer</b><span>Show how long the climb takes</span><i></i></button>
+      </div>
+      <button type="button" class="back" data-back>Back</button>
+    </section>
+
+    <section class="screen" data-screen="about" aria-label="About" hidden>
+      <h2>About</h2>
+      <div class="about">
+        <p>This is where it all started: a seven-year-old, a forest, and the tallest tree around, climbed one branch at a time just to see the view.</p>
+        <p>You are Sprig, a little acorn in an oak-leaf cloak. Pull back and let go to fling yourself up. Missed? Hold rewind and take it back. The sprout on your cap shows how much rewind you have left.</p>
+        <dl>
+          <div><dt>Fling</dt><dd>Drag back and let go · or arrows, then Space</dd></div>
+          <div><dt>Rewind</dt><dd>Hold R · or hold the Rewind button</dd></div>
+        </dl>
+        <p class="credit">Made by hand at Sons of Vikskull, a Vikskull Games studio. Prototype, Act 1.</p>
+      </div>
+      <button type="button" class="back" data-back>Back</button>
+    </section>
+  </div>
+  <footer class="menu-foot"><a href="/games/sprig/">Sons of Vikskull</a><span>Prototype · Act 1</span></footer>
+</div>
+
+<div id="hud">
+  <button type="button" id="back">Menu</button>
+  <div id="sand" role="img" aria-label="Rewind left"><span></span><span></span><span></span><span></span><span></span></div>
+  <p id="clock">0:00</p>
+</div>
+
+<div id="story" hidden>
+  <h1 id="act"><small>Act 1</small>Learning to walk</h1>
+  <p class="line">This is where it all started...</p>
+  <p class="line">Me, climbing up the tall tree to see the view, when I was 7.</p>
+  <p class="line">It was... so green back then.</p>
+  <p id="skip">Click or press any key to skip</p>
+</div>
+
+<div id="cine" hidden>
+  <p class="sub">Wow... what a world.</p>
+  <p class="sub">It was...</p>
+  <p class="sub">This is what they took from us.</p>
+  <p id="cine-skip">Click or press any key to skip</p>
+</div>
+
+<section id="end" class="card" hidden>
+  <h2>End of Act 1</h2>
+  <p class="sub" id="end-time"></p>
+  <p>To be continued.</p>
+  <div class="row"><button type="button" id="again">Climb again</button><button type="button" id="to-menu">Main menu</button><a href="/games/sprig/">Back to Sons of Vikskull</a></div>
+</section>
+
+<div id="dead" hidden>
+  <p id="dead-text"></p>
+  <button type="button" id="respawn">Start again</button>
+</div>
+
+<p id="tip"><span class="desk">Drag back and let go to jump · Hold <kbd>R</kbd> to rewind</span><span class="touch">Drag back and let go to jump</span></p>
+
+<button type="button" id="rw" aria-label="Hold to rewind">
+  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11 6 3 12l8 6zM21 6l-8 6 8 6z"/></svg>Rewind
+</button>
+
+<script src="sim.js"></script>
+<script src="cine.js"></script>
+<script src="game.js"></script>
+<script src="menu.js"></script>
+</body>
+</html>
