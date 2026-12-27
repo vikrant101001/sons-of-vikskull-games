@@ -147,3 +147,4 @@ body.cine #hud,body.cine #tip,body.cine #rw{opacity:0;pointer-events:none;transi
 #cine .sub:nth-of-type(3){color:#ffe2b0}
 #cine-skip{position:absolute;bottom:max(16px,env(safe-area-inset-bottom));right:20px;margin:0;font-size:13px;color:rgb(255 246 224/.4)}
 @media (prefers-reduced-motion:reduce){#cine .sub{transition:none}}
+.act .pic.act1-pic{background-image:url(/assets/art/sprig-treehouse.jpg)}
