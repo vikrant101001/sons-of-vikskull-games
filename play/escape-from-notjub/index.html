@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Escape from Notjub</title>
+<meta name="description" content="One gunman. Nine people. Search the building, find the way out, and bring everyone home alive.">
+<link rel="icon" href="/assets/favicon.svg">
+<link rel="stylesheet" href="style.css">
+</head>
+<body class="in-menu">
+<canvas id="gl" aria-label="The building, seen from above"></canvas>
+<canvas id="over" aria-hidden="true"></canvas>
+<div id="shade"></div><div id="grain"></div>
+
+<div id="hud">
+  <section id="goals" aria-label="What to do"><p id="goal"></p><ul></ul></section>
+  <div id="clock" hidden><b></b><span>until the police arrive</span></div>
+  <section id="mini" hidden><canvas width="440" height="300"></canvas></section>
+  <div id="bottom">
+    <p id="toast" role="status"></p>
+    <p id="prompt"></p>
+    <div id="acts"><button data-a="use">Use</button><button data-a="run">Run</button><button data-a="crouch">Crouch</button><button data-a="shout">Shout</button><button data-a="stop">Stop</button><button data-a="pause">Pause</button></div>
+    <div id="roster"></div>
+    <p id="tips"><b>WASD</b> move <b>Shift</b> run <b>C</b> crouch <b>E</b> search or use <b>F</b> shout <b>1–9</b> switch person <b>M</b> map <b>Esc</b> pause</p>
+  </div>
+</div>
+
+<div id="big" hidden><div><canvas width="1200" height="820"></canvas><p>M to put the map away. Time does not stop.</p></div></div>
+
+<main id="menu">
+  <section data-s="main">
+    <h1>Escape from Notjub</h1>
+    <p class="lead">A man with a gun has walked into the building. Nine people are still inside, and none of them will move unless you tell them to.</p>
+    <nav><button class="first" data-m="play">Begin</button><button data-m="how">How to survive</button><button data-m="sound"></button><a href="/">Leave</a></nav>
+    <p class="note" id="best"></p>
+  </section>
+  <section data-s="how" hidden>
+    <h2>How to survive</h2>
+    <div class="cols">
+      <div><h3>Getting out</h3>
+        <p>The building plan is in a drawer or cabinet somewhere. Search for it. Until it is found, nobody knows where the exits are.</p>
+        <p>Every exit is chained. The key is in the security room, in one of the drawers or lockers there.</p>
+        <p>Unlock an exit and walk them out, one by one.</p>
+        <p>Or use one of the three phones to call the police. The call takes time, and he will hear every word. After that you must last two minutes, and he will be faster and think harder.</p></div>
+      <div><h3>Staying alive</h3>
+        <p>He hunts by sight and sound. Running is loud. Walking is not.</p>
+        <p>One person can shout to draw him away from another.</p>
+        <p>Crouch behind a desk and he can't see you from the far side. Closed doors hide you too.</p>
+        <p>The first bullet wounds. The second kills. A bandage, if you find one, buys a second chance.</p>
+        <p>You see only what the nine can see. Red marks are his footsteps, heard through the walls.</p></div>
+      <div><h3>Controls</h3><dl>
+        <dt>1–9, or click a person</dt><dd>Take control</dd><dt>WASD, or click a place</dt><dd>Move</dd><dt>Shift, or double-click</dt><dd>Run</dd><dt>E</dt><dd>Search, phone, unlock</dd><dt>C</dt><dd>Crouch</dd><dt>F</dt><dd>Shout</dd><dt>X</dt><dd>Stop</dd><dt>Wheel</dt><dd>Zoom</dd><dt>Drag, or arrow keys</dt><dd>Look around</dd><dt>Space</dt><dd>Back to the person</dd><dt>M</dt><dd>Building plan</dd><dt>Esc</dt><dd>Pause</dd></dl></div>
+    </div>
+    <nav><button class="first" data-m="play">Begin</button><button data-m="main">Back</button></nav>
+  </section>
+  <section data-s="pause" hidden><h2>Paused</h2><nav><button class="first" data-m="resume">Continue</button><button data-m="play">Start again</button><button data-m="sound"></button><button data-m="quit">Give up</button></nav></section>
+  <section data-s="end" hidden><h2 id="endtitle"></h2><p class="lead" id="endtext"></p><div id="endlist"></div><nav><button class="first" data-m="play">Try again</button><button data-m="quit">Leave</button></nav></section>
+</main>
+<div id="load"><p>Loading</p></div>
+<script type="module" src="main.js"></script>
+</body>
+</html>

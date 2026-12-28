@@ -99,7 +99,8 @@ export default defineConfig({
         post: page('post.html'),
         about: page('about/index.html'),
         missing: page('404.html'),
-        sprig: page('play/sprig/index.html')
+        sprig: page('play/sprig/index.html'),
+        notjub: page('play/escape-from-notjub/index.html')
       }
     }
   }

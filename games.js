@@ -38,5 +38,40 @@ window.GAMES = [
       ['Skip the opening', 'Any key', 'Tap']
     ],
     platforms: 'Browser · keyboard, mouse or touch'
+  },
+  {
+    id: 'escape-from-notjub',
+    title: 'Escape from Notjub',
+    view: 'above',
+    color: '#7a2320',
+    status: 'Prototype',
+    genre: 'Survival stealth',
+    tagline: 'One gunman. Nine people. Get them out alive.',
+    blurb: 'Nine people are trapped in a building with a gunman. Nobody moves unless you move them.',
+    art: '/assets/art/notjub-hero.jpg',
+    thumb: '/assets/art/notjub-gunman.jpg',
+    shots: ['/assets/art/notjub-hero.jpg', '/assets/art/notjub-search.jpg', '/assets/art/notjub-nine.jpg', '/assets/art/notjub-gunman.jpg', '/assets/art/notjub-building.jpg'],
+    about: [
+      'A gunman has walked into the building, and every way out is chained shut. Nine people are still inside. You guide all of them, one at a time.',
+      'First, search the drawers and cabinets for the floor plan. It shows the exits, the phones and the security room, where the key is kept. While one person searches, another may have to make a noise somewhere else.',
+      'You can unlock a door and run, or call the police and survive the two minutes until they arrive. The more people who live, the better you did. This game has gun violence and blood.'
+    ],
+    features: [
+      ['Nine lives, one of you', 'Nobody moves on their own. Whoever you are not watching is standing still.'],
+      ['Search for the way out', 'Open drawers, cabinets and lockers. The floor plan is somewhere new every time.'],
+      ['Draw him away', 'He follows sound. A shout can save someone, and cost the person who shouted.'],
+      ['Two ways to survive', 'Find the key and leave together, or make a loud call for help and hold on.']
+    ],
+    controls: [
+      ['Choose a person', 'Click them, or press 1 to 9', 'Tap them'],
+      ['Move', 'Click a place, or WASD', 'Tap a place'],
+      ['Run', 'Double-click a place, or hold Shift', 'The Run button'],
+      ['Search or use', 'E, or click it', 'Tap it, or the Use button'],
+      ['Crouch', 'C', 'The Crouch button'],
+      ['Shout', 'F', 'The Shout button'],
+      ['Zoom', 'Mouse wheel', 'Pinch'],
+      ['Floor plan', 'M', 'Tap the small plan']
+    ],
+    platforms: 'Browser · keyboard, mouse or touch'
   }
 ];
