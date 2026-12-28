@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Greggy the Spidey</title>
+<meta name="description" content="Greggy woke up as a giant spider. He still has work. Get him out of the house before his family sees him.">
+<link rel="icon" href="/assets/favicon.svg">
+<link rel="stylesheet" href="style.css">
+</head>
+<body class="in-menu">
+<canvas id="gl" aria-label="Greggy's house"></canvas>
+<div id="gutter" aria-hidden="true"></div>
+<div id="bubbles" role="status" aria-live="polite"></div>
+<div id="flash"></div>
+
+<div id="hud">
+  <section id="goals"><p class="ticket"></p><p id="goal"></p><ul id="ways"></ul></section>
+  <p id="hint"></p>
+  <p id="prompt"></p>
+  <p id="toast" role="status"></p>
+  <button id="step" hidden>Step away <kbd>Q</kbd></button>
+  <div id="touch"><button data-a="run">Scuttle</button><button data-a="use">Use</button></div>
+</div>
+<div id="card" hidden><p></p><h2></h2></div>
+<div id="choice" hidden role="group" aria-label="What does Greggy say?"></div>
+
+<main id="menu">
+  <section data-s="main">
+    <h1>Greggy <span>the Spidey</span></h1>
+    <p class="lead">Greggy woke up as a giant spider. He's still late for work.</p>
+    <nav><button class="first" data-m="pick">Play</button><button data-m="how">How to play</button><button data-m="sound"></button><a href="/">Leave</a></nav>
+    <p class="note">Strong language. <span id="best"></span></p>
+  </section>
+  <section data-s="pick" hidden>
+    <div class="pick"><div><h2>Sprints</h2><ul id="sprints"></ul></div><div><h2>Jiras</h2><ul id="jiras"></ul><p id="nojira">Pick a sprint to see its Jiras.</p></div></div>
+    <nav><button data-m="quit">Back</button></nav>
+  </section>
+  <section data-s="how" hidden>
+    <h2>How to play</h2>
+    <p>Get out of the house. There are two doors and two windows. Each is stuck in its own way and needs its own object, and it's different every time.</p>
+    <p>Stay out of the light in front of your family. If they notice you, it fills up red. Hide under beds, tables and benches.</p>
+    <p>While you work on a door, the house keeps going on the other half of the screen. Watch both. Mistakes are loud.</p>
+    <dl><dt>Move</dt><dd>WASD or arrows. On a phone, drag</dd><dt>Scuttle</dt><dd>Hold Shift. Fast, but they'll hear it</dd><dt>Take, look, open</dt><dd>E</dd><dt>Work on a door</dt><dd>Hold and drag with the mouse</dd><dt>Step away from a door</dt><dd>Any move key, or Q</dd><dt>Pause</dt><dd>Esc</dd></dl>
+    <nav><button class="first" data-m="back">Got it</button></nav>
+  </section>
+  <section data-s="pause" hidden><h2>Paused</h2><p class="ticket"></p><nav><button class="first" data-m="resume">Continue</button><button data-m="how">How to play</button><button data-m="sound"></button><button data-m="quit">Main menu</button></nav></section>
+  <section data-s="over" hidden><h2 id="overtitle"></h2><p class="lead" id="overtext"></p><nav><button class="first" data-m="retry">Try again</button><button data-m="quit">Main menu</button></nav></section>
+  <section data-s="end" hidden><h2>Greggy got out</h2><p class="lead" id="endtext"></p><ul id="endways"></ul><nav><button class="first" data-m="house">Escape another way</button><button data-m="quit">Main menu</button></nav></section>
+</main>
+<script type="module" src="main.js"></script>
+</body>
+</html>

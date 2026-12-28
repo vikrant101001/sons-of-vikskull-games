@@ -6,6 +6,7 @@
   view     'side' for platformers, 'above' for top-down (used by the games page filters)
   status   'Playable', 'Prototype' or 'Coming soon'
   art      wide picture for banners; thumb: picture for cards; shots: screenshots
+  bright   true if the art is so light that words on it need it dimmed on phones
 */
 window.GAMES = [
   {
@@ -73,5 +74,40 @@ window.GAMES = [
       ['Floor plan', 'M', 'Tap the small plan']
     ],
     platforms: 'Browser · keyboard, mouse or touch'
+  },
+  {
+    id: 'greggy-the-spidey',
+    title: 'Greggy the Spidey',
+    view: 'above',
+    color: '#54365c',
+    status: 'Prototype',
+    genre: 'Comedy stealth',
+    chapter: 'The Escape: The House',
+    tagline: 'He woke up as a giant spider. He still has work.',
+    blurb: 'Greggy woke up as a giant spider. Get him out of the house before his family sees him.',
+    art: '/assets/art/greggy-house.jpg',
+    bright: true,
+    thumb: '/assets/art/greggy-wake.jpg',
+    shots: ['/assets/art/greggy-house.jpg', '/assets/art/greggy-wake.jpg', '/assets/art/greggy-dad.jpg', '/assets/art/greggy-chains.jpg', '/assets/art/greggy-hero.jpg'],
+    about: [
+      'Greggy wakes up late for work and finds out he is a giant spider. It might be the gas station sandwich. Mom is already knocking.',
+      'Talk your way past her, get the bedroom door open with a stick, and then the whole house is in the way. Mom, Dad and Sis are all up, and none of them like spiders.',
+      'There are four ways out, and every one is stuck. Find the thing that opens it and work it loose while the house carries on beside you. This game has strong language.'
+    ],
+    features: [
+      ['No hands, eight legs', 'Pull a door with a stick, lift a window with a plunger, slide off chains with a coat hanger.'],
+      ['Watch both halves', 'The screen splits when you work on a door. Your family keeps walking on the other side.'],
+      ['Hide under things', 'Beds, tables and benches are all big enough for a spider.'],
+      ['Different every time', 'The locks and the objects that open them change with every try.']
+    ],
+    controls: [
+      ['Move', 'WASD or arrows', 'Drag'],
+      ['Scuttle (fast and loud)', 'Hold Shift', 'The Scuttle button'],
+      ['Take, look, open', 'E', 'The Use button'],
+      ['Work on a door', 'Hold and drag the mouse', 'Drag on the close-up'],
+      ['Step away', 'Q, or any move key', 'The Step away button'],
+      ['Pause', 'Esc', '']
+    ],
+    platforms: 'Browser · keyboard and mouse, or touch'
   }
 ];

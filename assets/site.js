@@ -73,15 +73,15 @@
       const slides = [];
       slides.push({ tab: 'Sons of Vikskull', art: '<div class="brand-art"><span class="skull">' + LOGO + '</span></div>', kicker: 'Welcome to', title: 'Sons of Vikskull', text: 'Small, handmade 2D games you can play right here in your browser. Platformers, top-down adventures, and stories worth climbing for. A Vikskull Games studio.',
         btns: (first ? `<a class="btn" href="${playUrl(first)}">${PLAY} Play ${esc(first.title)}</a>` : '') + `<a class="btn ghost" href="${ITCH}" target="_blank" rel="noopener">Legacy games${OUT}</a>` });
-      if (first) slides.push({ tab: `New · ${first.title}`, img: first.art, kicker: `${first.status} · ${first.chapter || first.genre}`, title: first.title, text: first.tagline,
-        btns: `<a class="btn" href="${playUrl(first)}">${PLAY} Play free</a><a class="btn ghost" href="${gameUrl(first)}">Learn more</a>` });
+      for (const g of GAMES) slides.push({ tab: g.title, img: g.art, bright: g.bright, kicker: `${g.status} · ${g.chapter || g.genre}`, title: g.title, text: g.tagline,
+        btns: `<a class="btn" href="${playUrl(g)}">${PLAY} Play free</a><a class="btn ghost" href="${gameUrl(g)}">Learn more</a>` });
       slides.push({ tab: 'Legacy games', art: '<div class="brand-art legacy"><span class="skull">' + LOGO + '</span></div>', kicker: 'Legacy · our parent studio', title: 'Vikskull Games', text: 'Sons of Vikskull is a subsidiary of Vikskull Games, where it all began. Vikskull\'s games live on itch.io.',
         btns: `<a class="btn" href="${ITCH}" target="_blank" rel="noopener">Play Vikskull Games on itch.io${OUT}</a>` });
       main.innerHTML = `
         <section class="hero" aria-roledescription="carousel" aria-label="Featured">
           ${slides.map((s, i) => `
             <div class="slide${i ? '' : ' on'}" role="group" aria-roledescription="slide" aria-label="${i + 1} of ${slides.length}" ${i ? 'aria-hidden="true"' : ''}>
-              ${s.img ? `<img src="${esc(s.img)}" alt=""${i ? ' loading="lazy"' : ''}>` : s.art}
+              ${s.img ? `<img src="${esc(s.img)}"${s.bright ? ' class="bright"' : ''} alt=""${i ? ' loading="lazy"' : ''}>` : s.art}
               <div class="copy"><div class="wrap"><div>
                 <span class="kicker">${esc(s.kicker)}</span>
                 <h2>${esc(s.title)}</h2>

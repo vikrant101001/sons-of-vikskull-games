@@ -100,7 +100,8 @@ export default defineConfig({
         about: page('about/index.html'),
         missing: page('404.html'),
         sprig: page('play/sprig/index.html'),
-        notjub: page('play/escape-from-notjub/index.html')
+        notjub: page('play/escape-from-notjub/index.html'),
+        greggy: page('play/greggy-the-spidey/index.html')
       }
     }
   }
