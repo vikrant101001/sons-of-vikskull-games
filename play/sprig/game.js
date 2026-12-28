@@ -187,6 +187,7 @@ function fling() {
   record(true);
   timing = true; drag.active = false; aim.on = false;
   look.sq = -.22; look.sqA = Math.atan2(aim.dy, aim.dx);
+  AU.sfx('launch', { pow: p });
   rings.push({ x: s.x, y: s.y + R - 1, t: 0, life: .45, r: 14 + p * 34, c: powColor(p) });
   dust(s.x, s.y + R, 4 + p * 8);
   $('tip').classList.add('flung');
@@ -228,10 +229,16 @@ function respawn() {
 function tick(dt) {
   time += dt;
   storyTick(dt); enterTick(dt); cineTick(dt); loreTick(dt);
+  if (phase === 'play' || phase === 'enter') AU.height((SIM.FLOOR - s.y) / (SIM.FLOOR - world.goal.y));
+  AU.rewind(rewinding && phase === 'play');
+  AU.aim(aim.on && phase === 'play' ? aim.pow : 0);
+  AU.roll(phase === 'play' && !rewinding && s.mode === 'air' && s.touch ? Math.hypot(s.vx, s.vy) : 0);
+  AU.ride(phase === 'play' && s.mode === 'rest' && world.bodies[s.on]?.kind === 'bird');
   updateAim(dt);
   if (!rewind(dt)) {
     if (phase === 'play') {
       const was = sand; sand = Math.min(MAX_SAND, sand + dt * RECHARGE);
+      if (was < MAX_SAND && sand >= MAX_SAND && look.sproutW) AU.sfx('refill');
       if (was < MAX_SAND && sand >= MAX_SAND && look.sproutW) burst(look.sproutW[0], look.sproutW[1], 8, ['#c4f08a', '#fff6c8', '#8be05a'], 70, -20);
     }
     acc += dt;
@@ -262,6 +269,9 @@ function simStep() {
 
 function react(e) {
   const k = e.type;
+  if (k === 'bump' || k === 'stick' || k === 'shroom' || k === 'lost' || k === 'won') AU.sfx(k, e);
+  if (k === 'bump' && e.imp > 760) AU.sfx('bonk');
+  if (k === 'land') AU.sfx('land', { st: SIM.surface(world.bodies[s.on] || {}) });
   if (k === 'bump') {
     look.sq = Math.min(.34, e.imp / 1700); look.sqA = Math.atan2(e.ny, e.nx); look.sqv = 0;
     if (e.imp > 520) look.hurt = .45;
@@ -357,14 +367,19 @@ function animate(dt) {
     p.x = q.x + dx / l * SEG; p.y = q.y + dy / l * SEG;
     if (s.mode !== 'air' && p.y > s.y + R - 1.5) p.y = s.y + R - 1.5;   // rests on the ground, doesn't sink into it
   }
-  // a warm smear behind Sprig when it really flies
+  // afterimages behind Sprig whenever it moves: walking, hopping, rolling, flying, riding, rewinding.
+  // The faster it goes, the more of them, the longer they last and the brighter they are.
+  const mv = L.mx == null ? 0 : Math.hypot(s.x - L.mx, s.y - L.my) / Math.max(dt, 1e-3);
+  L.mx = s.x; L.my = s.y;
   L.trailT -= dt;
-  if (s.mode === 'air' && sp > 430 && !rewinding && !calm.matches && L.trailT <= 0) {
-    L.trailT = .03;
-    L.trail.push({ x: s.x, y: s.y, a: Math.atan2(Math.sin(s.a), Math.cos(s.a)) * pose.tuck, f: L.face, T: pose.tuck, t: 0 });
+  if (mv > 55 && mv < 6000 && phase !== 'menu' && !calm.matches && L.trailT <= 0) {
+    const k = Math.min(1, mv / 900);
+    L.trailT = .045 - k * .028;
+    L.trail.push({ x: s.x, y: s.y, a: Math.atan2(Math.sin(s.a), Math.cos(s.a)) * pose.tuck, f: L.face, T: pose.tuck, t: 0,
+      life: .26 + k * .3, al: .32 + k * .22, k, c: rewinding ? '#ffd166' : k > .6 ? '#ffc27a' : '#ffe6bd' });
   }
   for (const q of L.trail) q.t += dt;
-  L.trail = L.trail.filter(q => q.t < .2);
+  L.trail = L.trail.filter(q => q.t < q.life);
   // winding up: specks of light gather in, coloured by how hard you pull
   if (aim.on && !calm.matches && rnd() < dt * (8 + aim.pow * 40)) {
     const a = rnd() * TAU, r = 34 + rnd() * 14, life = .3 + rnd() * .15;
@@ -944,9 +959,16 @@ function shadow() {
 }
 
 function afterimages() {
-  for (const q of look.trail) {
+  const T = look.trail;
+  // a soft streak through the fast part of the path
+  for (let i = 1; i < T.length; i++) {
+    const p = T[i - 1], q = T[i]; if (q.k < .45 || Math.hypot(q.x - p.x, q.y - p.y) > 90) continue;
+    cx.globalAlpha = .16 * q.k * (1 - q.t / q.life);
+    cx.beginPath(); cx.moveTo(p.x, p.y); cx.lineTo(q.x, q.y); stroke(q.c, 9 + 12 * q.k);
+  }
+  for (const q of T) {
     cx.save(); cx.translate(q.x, q.y); cx.rotate(q.a); cx.scale(q.f, 1);
-    cx.globalAlpha = .28 * (1 - q.t / .2); cx.fillStyle = '#ffd59a';
+    cx.globalAlpha = q.al * Math.pow(1 - q.t / q.life, 1.4); cx.fillStyle = q.c;
     cx.beginPath(); cx.arc(lerp(0, 1, q.T), lerp(-8, -2, q.T), 12, 0, TAU); cx.fill();
     cx.beginPath(); cx.ellipse(0, lerp(9, 3, q.T), lerp(6, 14, q.T), lerp(8, 14, q.T), 0, 0, TAU); cx.fill();
     cx.restore();
@@ -1217,7 +1239,17 @@ function showDead() {
 }
 function start() {}                                         // kept so older calls are harmless
 let storyT = 0;
-const beats = [[0, () => $('act').classList.add('show')], [1.9, () => $('act').classList.add('up')], [2.9, () => line(0)], [5.3, () => line(1)], [8.2, () => line(2)], [11, () => endStory()]];
+const AU = window.SPRIG_AUDIO;
+let beats = [];
+// the opening: the title, then the three lines; with the narrator on, each line waits for the one before to be spoken
+function makeBeats() {
+  const texts = [...document.querySelectorAll('#story .line')].map(e => e.textContent.trim()), at = [2.9, 5.3, 8.2];
+  const b = [[0, () => $('act').classList.add('show')], [1.9, () => $('act').classList.add('up')]];
+  let free = 0;
+  texts.forEach((txt, i) => { const t = Math.max(at[i] ?? free, free + .4); b.push([t, () => { line(i); AU.say(txt); }]); free = t + Math.max(1.6, AU.dur(txt)); });
+  b.push([Math.max(11, free + 1.4), () => endStory()]);
+  return b;
+}
 const line = i => document.querySelectorAll('#story .line')[i].classList.add('show');
 function storyTick(dt) {
   if (phase !== 'story') return;
@@ -1226,12 +1258,15 @@ function storyTick(dt) {
 }
 function endStory() {
   if (phase !== 'story') return;
+  if (storyT < beats[beats.length - 1][0] - .1) AU.hush();      // skipped: stop the narrator mid-opening
   phase = 'enter'; $('story').classList.add('out');
   setTimeout(() => { $('story').hidden = true; }, 1500);
 }
+let stepT = 0;
 function enterTick(dt) {                                   // Sprig walks in from the left
   if (phase !== 'enter') return;
   s.x = Math.min(190, s.x + dt * 95);
+  stepT -= dt; if (stepT <= 0) { stepT = .34; AU.sfx('step'); }
   look.face = 1;
   if (s.x >= 190) { phase = 'play'; $('tip').classList.add('show'); }
 }
@@ -1256,10 +1291,10 @@ function loreTick(dt) {
   loreT -= dt;
   if (loreT > 0) return;
   if (loreOn) { $('lore').classList.remove('show'); loreOn = false; loreT = .8; return; }
-  if (loreQ.length) { const l = loreQ.shift(); $('lore').textContent = l; $('lore').classList.add('show'); loreOn = true; loreT = 2 + l.length * .055; }
+  if (loreQ.length) { const l = loreQ.shift(); $('lore').textContent = l; $('lore').classList.add('show'); loreOn = true; loreT = Math.max(2 + l.length * .055, AU.say(l) + .9); }
 }
 function win() {
-  loreQ = []; loreOn = false; $('lore').classList.remove('show');
+  loreQ = []; loreOn = false; $('lore').classList.remove('show'); AU.hush(); AU.scene('green');
   phase = 'cine'; cineT = -1.2;
   document.body.classList.add('cine');
   $('cine').hidden = false; subs().forEach(el => el.classList.remove('show'));
@@ -1267,13 +1302,17 @@ function win() {
 function cineTick(dt) {
   if (phase !== 'cine') return;
   const was = cineT; cineT += dt;
-  for (const [at, i, on] of cineBeats) if (was <= at && cineT > at) subs().forEach((el, k) => { if (k === i) el.classList.toggle('show', !!on); else if (on) el.classList.remove('show'); });
+  for (const [at, i, on] of cineBeats) if (was <= at && cineT > at) {
+    subs().forEach((el, k) => { if (k === i) el.classList.toggle('show', !!on); else if (on) el.classList.remove('show'); });
+    if (on) AU.say(subs()[i].textContent.trim());
+  }
+  if (was < SPRIG_CINE.CUT && cineT >= SPRIG_CINE.CUT) AU.scene('dark');
   if (cineT >= SPRIG_CINE.END) endCine();
 }
 function endCine() {
   if (phase !== 'cine') return;
   $('cine').hidden = true; document.body.classList.remove('cine');
-  afterCine = true; showEnd();
+  afterCine = true; AU.hush(); AU.scene('end'); showEnd();
 }
 function showEnd() {
   phase = 'end';
@@ -1281,7 +1320,7 @@ function showEnd() {
   $('end').hidden = false; $('again').focus();
 }
 function again() {
-  afterCine = false; loreReset(); prog.dew = []; prog.cp = 0; opened.clear(); opened.add(0);
+  afterCine = false; loreReset(); AU.scene('climb'); prog.dew = []; prog.cp = 0; opened.clear(); opened.add(0);
   respawn(); clock = 0; timing = false; phase = 'play'; $('end').hidden = true; s.x = 190;
 }
 
@@ -1330,6 +1369,7 @@ addEventListener('keydown', e => {
   } else if (e.code === 'KeyR' || e.code === 'ShiftLeft' || e.code === 'ShiftRight') { rwHeld = true; start(); }
   else if (e.code === 'Enter' && !onButton && s.mode === 'dead' && !$('respawn').hidden) respawn();
   else if (e.code === 'Escape') drag.active = false;
+  else if (e.code === 'KeyM') { AU.setMusic(!AU.musicOn()); const b = document.querySelector('[data-set="music"]'); if (b) b.setAttribute('aria-checked', AU.musicOn()); }
 });
 addEventListener('keyup', e => {
   if (KEYS[e.code]) kb[KEYS[e.code]] = false;
@@ -1361,7 +1401,7 @@ function startJourney() {                                 // from the menu: the 
   s = SIM.newState(world, 0); history = []; sand = MAX_SAND; loreReset();
   for (let i = 0; i < 240; i++) simStep();
   s.x = world.entry; look.still = 0;
-  phase = 'story'; storyT = 0; $('story').hidden = false;
+  phase = 'story'; storyT = 0; $('story').hidden = false; beats = makeBeats(); AU.scene('climb');
   follow(1);
 }
 function frame(now) {

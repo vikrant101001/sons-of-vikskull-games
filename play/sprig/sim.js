@@ -343,6 +343,8 @@ function near(w, x, y) {
 
 /* ---------- state ---------- */
 
+// what a body is made of, for sounds: wood, plank, rung, leafpad, fungus, nest, crate, basket, stump, rock, earth, log, moss, bird
+const surface = b => b.kind === 'bird' ? 'bird' : b.mat === 'moss' ? 'moss' : (b.style || b.mat);
 function newState(w) {
   const f = w.start;
   return { t: 0, x: f.x + 30, y: f.y - 46, vx: 0, vy: 0, a: 0, w: 0, mode: 'air', cause: '', restT: 0, lowT: 0, on: -1, nx: 0, ny: -1, logs: [] };
@@ -436,7 +438,7 @@ function collide(w, s, dt, ev) {
         s.x += nx * (R - d); s.y += ny * (R - d); x = s.x - o.x; y = s.y - o.y;
         if (b.mat === 'moss') {
           Object.assign(s, { mode: 'stuck', on: b.i, nx, ny, vx: 0, vy: 0, w: 0, restT: 0, lowT: 0 });
-          ev.push({ type: 'stick', x: s.x, y: s.y, nx, ny });
+          ev.push({ type: 'stick', x: s.x, y: s.y, nx, ny, st: surface(b) });
           return true;
         }
         const bv = velocity(w, b, s), rvx = s.vx - bv.x, rvy = s.vy - bv.y, vn = rvx * nx + rvy * ny;
@@ -446,7 +448,7 @@ function collide(w, s, dt, ev) {
           const e = imp > 650 ? .1 : 0;
           if (imp > 160) vt *= .35;
           s.vx = bv.x + nx * imp * e + tx * vt; s.vy = bv.y + ny * imp * e + ty * vt;
-          if (imp > 260) ev.push({ type: 'bump', x: s.x, y: s.y, nx, ny, imp });
+          if (imp > 260) ev.push({ type: 'bump', x: s.x, y: s.y, nx, ny, imp, st: surface(b) });
         }
         hit = true;
         if (!support || ny < support.ny) support = { b, nx, ny, bv };
@@ -454,6 +456,7 @@ function collide(w, s, dt, ev) {
     }
     if (!hit) break;
   }
+  s.touch = !!support;                                        // for the rolling sound
   if (!support) { s.restT = s.lowT = 0; return false; }
   // rolling along whatever it's touching, and settling down
   const { nx, ny, bv } = support, tx = -ny, ty = nx;
@@ -487,7 +490,7 @@ function launch(s, vx, vy) {
 }
 const canLaunch = s => s.mode === 'rest' || s.mode === 'stuck';
 
-const SIM = { G, R, MAXV, STEP, FLOOR, TOPY, buildWorld, newState, snap, step, launch, canLaunch, birdAt, offset, LEVEL };
+const SIM = { surface, G, R, MAXV, STEP, FLOOR, TOPY, buildWorld, newState, snap, step, launch, canLaunch, birdAt, offset, LEVEL };
 root.SIM = SIM;
 if (typeof module !== 'undefined') module.exports = SIM;
 })(typeof window !== 'undefined' ? window : globalThis);

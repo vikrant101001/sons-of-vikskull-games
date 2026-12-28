@@ -1,0 +1,24 @@
+{
+ "engine": "chatterbox",
+ "exaggeration": 0.55,
+ "cfg": 0.3,
+ "ref": "efb75eb8bb",
+ "lines": {
+  "This is where it all started...": {
+   "file": "1d14046244bb.mp3",
+   "dur": 2.32
+  },
+  "Me, climbing up the tall tree to see the view, when I was 7.": {
+   "file": "2a37f53e3479.mp3",
+   "dur": 4.36
+  },
+  "It was... so green back then.": {
+   "file": "86ad786d4b3d.mp3",
+   "dur": 2.87
+  },
+  "They first came as traders, carrying gifts and food.": {
+   "file": "6140c57c86b9.mp3",
+   "dur": 2.96
+  }
+ }
+}

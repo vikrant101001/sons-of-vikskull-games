@@ -37,7 +37,7 @@ const rewrite = (req, res, next) => {
 // The pages load scripts with plain <script src> tags and pick pictures from data,
 // so Vite doesn't see them: copy every .js file and assets/art/ into the build as they are.
 // Then give every game and post its own folder, so the built site needs no server rules.
-const SKIP = new Set(['node_modules', 'dist', '.git', '.claude']);
+const SKIP = new Set(['node_modules', 'dist', '.git', '.claude', 'tools']);
 function site() {
   return {
     name: 'sov-site',
@@ -69,6 +69,11 @@ function site() {
       };
       walk(root);
       cpSync(resolve(root, 'assets/art'), join(out, 'assets/art'), { recursive: true });
+      // each game's sound (music is made in code; the narrator's lines are files)
+      for (const g of readdirSync(resolve(root, 'play'))) {
+        const a = resolve(root, 'play', g, 'audio');
+        if (existsSync(a)) cpSync(a, join(out, 'play', g, 'audio'), { recursive: true });
+      }
       const spread = (template, dir, items) => {
         for (const { id } of items) {
           mkdirSync(join(out, dir, id), { recursive: true });

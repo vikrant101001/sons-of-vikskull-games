@@ -1,0 +1,13 @@
+{
+  "name": "sov-voice",
+  "private": true,
+  "type": "module",
+  "description": "Makes the narrator voice for Sprig with Chatterbox (or Kokoro), on this computer, free.",
+  "scripts": {
+    "voice": "node make-voice.js"
+  },
+  "dependencies": {
+    "@breezystack/lamejs": "^1.2.7",
+    "kokoro-js": "^1.2.1"
+  }
+}

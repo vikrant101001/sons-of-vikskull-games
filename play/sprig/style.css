@@ -155,3 +155,5 @@ body.cine #hud,body.cine #tip,body.cine #rw{opacity:0;pointer-events:none;transi
 @media (pointer:coarse){#lore{bottom:max(96px,calc(env(safe-area-inset-bottom) + 86px))}}
 body.cine #lore,body.in-menu #lore{opacity:0}
 @media (prefers-reduced-motion:reduce){#lore{transition:none}}
+@media (max-height:760px){.toggle{padding:8px 16px}.toggle span{font-size:13px}.toggle b{font-size:16px}}
+@media (max-height:640px){.toggle span{display:none}}

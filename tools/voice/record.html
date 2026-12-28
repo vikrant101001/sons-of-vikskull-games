@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Record the narrator's voice</title>
+<style>
+  body{margin:0;min-height:100vh;background:#0f1a14;color:#f3ecd9;font:16px/1.55 system-ui,sans-serif;display:grid;place-items:center}
+  main{width:min(680px,calc(100% - 32px));padding:32px 0}
+  h1{margin:0 0 6px;font-size:28px}
+  .dim{color:#a9b8a6}
+  .script{margin:22px 0;padding:22px 24px;border-radius:14px;background:#182a20;border:1px solid #2c4a37;font-size:21px;line-height:1.6;font-style:italic}
+  ul{margin:0;padding-left:20px;color:#c9d4c6}
+  .row{display:flex;gap:12px;flex-wrap:wrap;align-items:center;margin:22px 0}
+  button{font:700 16px system-ui;padding:12px 22px;border-radius:99px;border:0;cursor:pointer;background:#e0663a;color:#fff}
+  button.ghost{background:transparent;border:2px solid #4b6b56;color:#f3ecd9}
+  button:disabled{opacity:.4;cursor:default}
+  .meter{height:12px;border-radius:99px;background:#1d3226;overflow:hidden;margin:6px 0 2px}
+  .meter i{display:block;height:100%;width:0;background:linear-gradient(90deg,#8fd36a,#ffcf6e,#e0663a);transition:width .05s}
+  #status{font-weight:700;min-height:1.5em}
+  audio{width:100%;margin-top:6px}
+  code{background:#1d3226;padding:1px 6px;border-radius:6px}
+</style>
+</head>
+<body>
+<main>
+  <h1>Record the narrator's voice</h1>
+  <p class="dim">Chatterbox listens to about 10 to 15 seconds of a voice and then reads the whole story in it. Nothing leaves this computer.</p>
+
+  <p><b>Read this aloud</b>, slowly, the way the narrator would: an adult remembering a day he can't get back.</p>
+  <div class="script">This is where it all started. Me, climbing the tallest tree in the forest, just to see the view. It was so green back then... I wish that day had never ended.</div>
+
+  <ul>
+    <li>A quiet room. Close the window, turn off fans.</li>
+    <li>Sit about a hand's length from the mic. A laptop mic or phone headset is fine.</li>
+    <li>Speak softly but clearly, with feeling. How you read it is how the story will sound.</li>
+    <li>Record a few takes, listen back, and keep the best one.</li>
+  </ul>
+
+  <div class="row">
+    <button id="rec">● Record</button>
+    <button id="stop" class="ghost" disabled>■ Stop</button>
+    <span id="status" class="dim">Ready.</span>
+  </div>
+  <div class="meter"><i id="lvl"></i></div>
+  <p class="dim" style="margin:0;font-size:14px">The bar should reach the yellow when you speak, but not stay in the orange.</p>
+
+  <audio id="play" controls hidden></audio>
+  <div class="row">
+    <button id="save" disabled>Save as my-voice.wav</button>
+  </div>
+  <p class="dim">Save it in the project folder <code>tools/voice/</code> as <code>my-voice.wav</code>, then tell Claude it's there.</p>
+</main>
+<script>
+const $ = id => document.getElementById(id);
+let stream, rec, chunks = [], wav = null, raf, t0;
+const ctx = new AudioContext();
+
+$('rec').onclick = async () => {
+  try {
+    stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: true, autoGainControl: false, channelCount: 1 } });
+  } catch { $('status').textContent = 'The browser could not use the microphone. Allow it in the address bar and try again.'; return; }
+  await ctx.resume();
+  const src = ctx.createMediaStreamSource(stream), an = ctx.createAnalyser(); an.fftSize = 1024; src.connect(an);
+  const d = new Float32Array(an.fftSize);
+  const meter = () => { an.getFloatTimeDomainData(d); let p = 0; for (const v of d) p = Math.max(p, Math.abs(v)); $('lvl').style.width = Math.min(100, p * 130) + '%';
+    const s = (performance.now() - t0) / 1000; $('status').textContent = `Recording... ${s.toFixed(0)} s` + (s > 9 ? ' (you can stop when you finish the passage)' : '');
+    if (s > 25) $('stop').click(); else raf = requestAnimationFrame(meter); };
+  chunks = []; rec = new MediaRecorder(stream);
+  rec.ondataavailable = e => chunks.push(e.data);
+  rec.onstop = finish;
+  rec.start(); t0 = performance.now(); meter();
+  $('rec').disabled = true; $('stop').disabled = false; $('save').disabled = true; $('play').hidden = true;
+};
+$('stop').onclick = () => { rec.stop(); stream.getTracks().forEach(t => t.stop()); cancelAnimationFrame(raf); $('lvl').style.width = 0; $('stop').disabled = true; $('rec').disabled = false; };
+
+async function finish() {
+  const buf = await ctx.decodeAudioData(await new Blob(chunks).arrayBuffer());
+  let a = buf.getChannelData(0), rate = buf.sampleRate;
+  // trim the quiet at both ends, keep a little breath, and bring the level up evenly
+  let s = 0, e = a.length - 1; while (s < e && Math.abs(a[s]) < .02) s++; while (e > s && Math.abs(a[e]) < .02) e--;
+  a = a.slice(Math.max(0, s - rate * .2), Math.min(a.length, e + rate * .3));
+  let peak = 0; for (const v of a) peak = Math.max(peak, Math.abs(v));
+  if (peak < .02) { $('status').textContent = 'That was almost silent. Check the microphone and try again.'; return; }
+  for (let i = 0; i < a.length; i++) a[i] *= .9 / peak;
+  const secs = a.length / rate;
+  wav = toWav(a, rate);
+  $('play').src = URL.createObjectURL(wav); $('play').hidden = false; $('save').disabled = false;
+  $('status').textContent = secs < 8 ? `Only ${secs.toFixed(1)} s. Read a bit more slowly, 10 to 15 seconds works best.` : `Got ${secs.toFixed(1)} s. Listen back; if you like it, save it.`;
+}
+function toWav(a, rate) {
+  const b = new ArrayBuffer(44 + a.length * 2), v = new DataView(b), w = (o, s) => [...s].forEach((c, i) => v.setUint8(o + i, c.charCodeAt(0)));
+  w(0, 'RIFF'); v.setUint32(4, 36 + a.length * 2, true); w(8, 'WAVE'); w(12, 'fmt '); v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true);
+  v.setUint32(24, rate, true); v.setUint32(28, rate * 2, true); v.setUint16(32, 2, true); v.setUint16(34, 16, true); w(36, 'data'); v.setUint32(40, a.length * 2, true);
+  for (let i = 0; i < a.length; i++) v.setInt16(44 + i * 2, Math.max(-1, Math.min(1, a[i])) * 32767, true);
+  return new Blob([b], { type: 'audio/wav' });
+}
+$('save').onclick = async () => {
+  if (window.showSaveFilePicker) {
+    try {
+      const h = await showSaveFilePicker({ suggestedName: 'my-voice.wav', types: [{ description: 'WAV audio', accept: { 'audio/wav': ['.wav'] } }] });
+      const f = await h.createWritable(); await f.write(wav); await f.close();
+      $('status').textContent = `Saved as ${h.name}. Make sure it's in tools/voice/.`; return;
+    } catch (e) { if (e.name === 'AbortError') return; }
+  }
+  const a = document.createElement('a'); a.href = URL.createObjectURL(wav); a.download = 'my-voice.wav'; a.click();
+  $('status').textContent = 'Downloaded as my-voice.wav. Move it from Downloads into tools/voice/.';
+};
+</script>
+</body>
+</html>

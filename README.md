@@ -60,3 +60,39 @@ and `body` (a list of paragraphs). `game` links it to a game's page.
 - `assets/art/`: screenshots used on the site
 - `assets/fonts/`: Shrikhand, Hanken Grotesk and Barlow Condensed, all under the SIL Open Font License
 - `play/sprig/`: the first game
+
+## Sprig's sound
+
+- **Music** is made live in the browser by `play/sprig/audio.js`: no music files. It grows as you climb,
+  plays backwards while you rewind, and turns dark in the ending. Sound effects are made there too.
+- **The narrator** is made with [Chatterbox](https://github.com/resemble-ai/chatterbox) (MIT licence),
+  on this computer, in the voice of a 10 to 15 second recording. The voice files are in
+  `play/sprig/audio/vo/`, listed in `audio/vo.json`.
+
+### Recording the narrator's voice
+
+1. Run `npm run dev` and open http://localhost:5173/tools/voice/record.html
+2. Read the passage slowly, with feeling, listen back, and save it as `tools/voice/my-voice.wav`.
+   (It's left out of git, so your recording stays on your computer.)
+
+### Making the voice lines
+
+After changing any story line (in `play/sprig/lore.js`, or the opening and ending in `play/sprig/index.html`):
+
+```
+cd tools/voice
+npm run voice                 # only new or changed lines; about 1.5 minutes a line on this PC
+```
+
+More feeling: `npm run voice -- --all --exaggeration=0.7`. Slower and more deliberate: `--cfg=0.2`.
+
+First-time setup on a new computer (needs Python 3.11):
+
+```
+cd tools/voice
+npm install
+py -3.11 -m venv .venv
+.venv\Scripts\python -m pip install chatterbox-tts "regex==2024.11.6" "onnx==1.16.2"
+```
+
+(The two pinned versions avoid files that Windows Smart App Control blocks because they are too new.)

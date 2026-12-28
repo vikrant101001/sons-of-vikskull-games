@@ -1,2 +1,6 @@
 node_modules/
 dist/
+tools/voice/samples/
+tools/voice/.venv/
+tools/voice/my-voice.wav
+tools/voice/.work/
