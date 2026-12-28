@@ -6,7 +6,8 @@
 
 const { R, MAXV, STEP } = SIM;
 const $ = id => document.getElementById(id);
-const cv = $('c'), cx = cv.getContext('2d');
+const cv = $('c'), cx0 = cv.getContext('2d');
+let cx = cx0;                                   // swapped to a tile's context while painting the still forest
 const calmMQ = matchMedia('(prefers-reduced-motion: reduce)');
 const calm = { get matches() { return calmMQ.matches || localStorage.getItem('sprig.motion') === 'reduced'; } };
 const TAU = Math.PI * 2;
@@ -90,30 +91,23 @@ const layers = [[.16, '#2c4a5a', '#284354'], [.28, '#213d48', '#1d3640'], [.42, 
   for (let x = -1400; x < 3600; x += 120 + rnd() * 140) trees.push({ x, y: 1250 + rnd() * 500, r: 70 + rnd() * 60 + k * 25, pine: rnd() < .35, tw: 8 + k * 6 + rnd() * 6 });
   return { f, c1, c2, trees };
 });
-function makeCrown(rad, kind) {
-  const size = rad * 2.8 + 40, K = Math.min(1.5, 1100 / size), c = document.createElement('canvas'), g = c.getContext('2d');
-  c.width = c.height = Math.ceil(size * K); g.scale(K, K); g.translate(size / 2, size / 2);
-  const clumps = [];
-  for (let i = 0; i < 16; i++) { const a = rnd() * TAU, d = rnd() ** .6 * rad * .75; clumps.push([Math.cos(a) * d * 1.15, Math.sin(a) * d * .8, rad * (.26 + rnd() * .18)]); }
-  g.fillStyle = '#152f16'; g.beginPath(); g.ellipse(0, 0, rad * .8, rad * .6, 0, 0, TAU); g.fill();
-  for (const [x, y, rr] of clumps) { g.beginPath(); g.arc(x, y + rr * .15, rr * 1.05, 0, TAU); g.fill(); }
-  if (kind === 'pine') {                                   // tiers of dark needles instead of round clumps
-    g.clearRect(-size, -size, size * 2, size * 2);
-    for (let i = 0; i < 6; i++) {
-      const yy = -rad * .9 + i * rad * .32, w = rad * (.3 + i * .14);
-      g.beginPath(); g.moveTo(0, yy - rad * .25); g.quadraticCurveTo(w * .4, yy, w, yy + rad * .2); g.quadraticCurveTo(0, yy + rad * .12, -w, yy + rad * .2); g.quadraticCurveTo(-w * .4, yy, 0, yy - rad * .25);
-      g.fillStyle = '#132a1c'; g.fill();
-      for (let k = 0; k < 40; k++) { const px = (rnd() * 2 - 1) * w * .9, py = yy + rnd() * rad * .18; g.fillStyle = px < 0 ? '#2c5a34' : '#1b3d25'; g.fillRect(px, py, 7, 2); }
-    }
-    return { c, size };
-  }
-  for (const [x, y, rr] of clumps) for (let k = 0; k < 60; k++) {
-    const a = rnd() * TAU, d = Math.sqrt(rnd()) * rr, lx = x + Math.cos(a) * d, ly = y + Math.sin(a) * d, lit = (-(lx - x) - (ly - y) * 1.3) / rr - (ly / rad) * .5;
-    g.fillStyle = kind === 'birch' ? (lit > .7 ? '#8fae4a' : lit > .2 ? '#6c8c3a' : lit > -.3 ? '#4d6a2c' : '#33491f') : kind === 'beech' ? (lit > .7 ? '#6f9a3e' : lit > .2 ? '#4f7a30' : lit > -.3 ? '#365a25' : '#24401b') : lit > .7 ? '#5a9442' : lit > .2 ? '#3f7432' : lit > -.3 ? '#2d5a27' : '#20441e';
-    g.save(); g.translate(lx, ly); g.rotate(rnd() * TAU); g.beginPath(); g.ellipse(0, 0, 8 + rnd() * 5, 4 + rnd() * 2, 0, 0, TAU); g.fill(); g.restore();
-  }
-  return { c, size };
-}
+function makeCrown(rad, kind) { return SPRIG_ART.crown(rad, kind || 'oak'); }
+const ART = SPRIG_ART;
+const BARKV = {}, BARKH = {};
+for (const k of ['oak', 'pine', 'beech', 'birch']) { BARKV[k] = cx.createPattern(ART.bark(k), 'repeat'); BARKH[k] = cx.createPattern(ART.bark(k, true), 'repeat'); }
+const MOSS = ART.moss();
+const RANGES = [ART.mountains('#26364c', 'rgb(255 190 140/.5)', 170, 1), ART.mountains('#1b2a3a', 'rgb(255 190 140/.32)', 120, 2)];
+const BANDS = [[.16, '#33505e', '#2b4552', '#6d8a94'], [.28, '#244250', '#1f3844', '#557280'], [.42, '#18323c', '#142a32', '#3d5864'], [.6, '#0f232a', '#0b1b21', '#2a414a']]
+  .map(([f, c1, c2, m], k) => ({ f, ...ART.forest(c1, c2, m, k) }));
+let PAPER = null, SKY0 = null, SKY1 = null, BG = null;
+// a trunk's crooked outline: it wanders, bulges and flares into roots
+const trunkEdge = (i, x, w, top, y, side) => {
+  const hw = w / 2, t = Math.min(1, Math.max(0, (y - top) / 1400));
+  let e = hw * (.78 + .22 * t) * (1 + ART.fbm(y * .006 + i * 17 + side * 3, 3) * .22) + ART.fbm(y * .0015 + i * 5, 2) * w * .35;
+  const root = Math.max(0, (y - 2780) / 120); e += hw * 1.3 * root * root;
+  return x + side * e;
+};
+const knots = world.trunks.map(([x, w, top], i) => { const out = []; for (let y = top + 300; y < 2800; y += 520 + (i * 37 + y) % 400) out.push([((y * 7 + i * 13) % 100) / 100 - .5, y, 3 + Math.min(w, 120) * .03, (y + i) % 3 === 0]); return out; });
 const crowns = world.trunks.map(tr => makeCrown(tr[3], tr[4]));
 // small clumps of leaves growing off trunks, so tall trunks aren't bare poles
 const sprigs = Array.from({ length: 5 }, () => makeCrown(70 + rnd() * 30));
@@ -135,15 +129,23 @@ let parts = [];
 
 // how Sprig looks right now; none of this changes the rules
 const look = { blink: 0, nextBlink: 2, dbl: false, lx: 0, ly: 0, idleT: 0, idle: [0, 0], sp: 0, spv: 0, sq: 0, sqv: 0, sqA: 0,
-               feet: 0, airT: 0, landT: 0, neck: null, hurt: 0, happy: 0, pvx: 0, pvy: 0, sink: 0, face: 1, cape: [], trail: [], trailT: 0, still: 0, sproutW: null, curled: false };
+               feet: 0, airT: 0, landT: 0, neck: null, hurt: 0, happy: 0, pvx: 0, pvy: 0, sink: 0, face: 1, cape: [], trail: [], trailT: 0, still: 0, sproutW: null, curled: false, spinA: 0 };
 
 /* ---------- camera ---------- */
 
 let vw = 0, vh = 0, dpr = 1, sc = 1, camX = 500, camY = 3300;
+let maxDpr = 2, slowT = 0;
+// if this machine can't keep up, draw at a lower resolution rather than stutter
+function quality(dt) {
+  if (phase !== 'play' || dpr <= 1) return;
+  slowT = dt > 1 / 40 ? slowT + dt : Math.max(0, slowT - dt * .5);
+  if (slowT > 1.5) { maxDpr = Math.max(1, dpr - .5); slowT = 0; resize(); }
+}
 function resize() {
-  vw = innerWidth; vh = innerHeight; dpr = Math.min(devicePixelRatio || 1, 2);
+  vw = innerWidth; vh = innerHeight; dpr = Math.min(devicePixelRatio || 1, 2, maxDpr);
   cv.width = Math.round(vw * dpr); cv.height = Math.round(vh * dpr);
   sc = Math.min(vh / 620, vw / 400);
+  PAPER = ART.paper(vw, vh); SKY0 = ART.sky(vw, vh, 0); SKY1 = ART.sky(vw, vh, 1);
 }
 const toScreen = (x, y) => [(x - camX) * sc + vw / 2, (y - camY) * sc + vh / 2];
 const worldT = () => cx.setTransform(dpr * sc, 0, 0, dpr * sc, dpr * (vw / 2 - camX * sc), dpr * (vh / 2 - camY * sc));
@@ -260,8 +262,10 @@ function tick(dt) {
   hud();
 }
 
+let prevS = null;
 function simStep() {
   const ev = [], was = s.mode;
+  prevS = { x: s.x, y: s.y };
   SIM.step(world, s, STEP, ev, prog);
   if (s.mode !== 'dead' && s.mode !== 'won' && phase === 'play') record(s.mode !== was);
   for (const e of ev) react(e);
@@ -322,7 +326,7 @@ function animate(dt) {
     }
     [tx, ty] = L.idle;
   }
-  const ca = Math.cos(-s.a), sa = Math.sin(-s.a);
+  const va = Math.atan2(Math.sin(L.spinA), Math.cos(L.spinA)) * pose.tuck, ca = Math.cos(-va), sa = Math.sin(-va);
   const lx = tx * ca - ty * sa, ly = tx * sa + ty * ca;
   L.lx = lerp(L.lx, lx, Math.min(1, dt * 12)); L.ly = lerp(L.ly, ly, Math.min(1, dt * 12));
   // squash and stretch
@@ -338,7 +342,8 @@ function animate(dt) {
   // time in the air, time since landing
   if (s.mode === 'air') { L.airT += dt; L.landT = 0; } else { if (L.airT > .05) L.landT = .001; L.airT = 0; if (L.landT > 0) L.landT += dt; }
   // a hard sideways fling makes Sprig curl into a seed; it uncurls as the spin dies down (no flicker in between)
-  if (s.mode !== 'air') L.curled = false; else if (Math.abs(s.w) > 6.5) L.curled = true; else if (Math.abs(s.w) < 3.5) L.curled = false;
+  if (s.mode !== 'air') L.curled = false; else if (L.airT > .07) L.curled = true;
+  if (s.mode === 'air') L.spinA += (Math.abs(s.w) > 2.5 ? s.w : s.vx / (R * 1.4)) * dt; else { L.spinA = Math.atan2(Math.sin(L.spinA), Math.cos(L.spinA)); L.spinA = lerp(L.spinA, 0, Math.min(1, dt * 14)); }
   // ease the body toward this moment's pose
   const goalPose = targetPose(), k = Math.min(1, dt * (s.mode === "air" ? 14 : 18));
   for (const key in goalPose) pose[key] = lerp(pose[key], goalPose[key], k);
@@ -374,9 +379,9 @@ function animate(dt) {
   L.trailT -= dt;
   if (mv > 55 && mv < 6000 && phase !== 'menu' && !calm.matches && L.trailT <= 0) {
     const k = Math.min(1, mv / 900);
-    L.trailT = .045 - k * .028;
-    L.trail.push({ x: s.x, y: s.y, a: Math.atan2(Math.sin(s.a), Math.cos(s.a)) * pose.tuck, f: L.face, T: pose.tuck, t: 0,
-      life: .26 + k * .3, al: .32 + k * .22, k, c: rewinding ? '#ffd166' : k > .6 ? '#ffc27a' : '#ffe6bd' });
+    L.trailT = .07 - k * .03;
+    L.trail.push({ x: s.x, y: s.y, a: Math.atan2(Math.sin(L.spinA), Math.cos(L.spinA)) * pose.tuck, f: L.face, T: pose.tuck, t: 0,
+      life: .16 + k * .2, al: .14 + k * .16, k, c: rewinding ? '#ffd166' : k > .6 ? '#ffc27a' : '#ffe6bd' });
   }
   for (const q of L.trail) q.t += dt;
   L.trail = L.trail.filter(q => q.t < q.life);
@@ -390,19 +395,68 @@ const norm = (x, y) => { const l = Math.hypot(x, y) || 1; return [x / l, y / l];
 
 /* ---------- painting ---------- */
 
-function paint() {
-  if (phase === 'cine' && cineT >= 0) { SPRIG_CINE.draw(cx, vw, vh, dpr, cineT); return; }
-  if (phase === 'end' && afterCine) { SPRIG_CINE.draw(cx, vw, vh, dpr, SPRIG_CINE.CUT + 6 + (time % 60) * .001); cx.fillStyle = 'rgb(0 0 0/.5)'; cx.fillRect(0, 0, vw, vh); return; }
-  window.camYreal = camY;
-  screenT();
-  backdrop();
-  worldT();
+/* The still forest (trunks, crowns, branches, ground, props) is painted once into tiles and reused.
+   Redrawing it every frame was too much for laptop graphics chips. */
+const TS = 512, tiles = new Map();
+let tileScale = 0, tileBudget = 0;
+function paintTile(tx, ty) {
+  const k = tileScale, px = Math.ceil(TS * k), c = document.createElement('canvas'); c.width = c.height = px;
+  const g = c.getContext('2d'), keep = cx;
+  cx = g; VIEW = [tx * TS - 2, ty * TS - 2, tx * TS + TS + 2, ty * TS + TS + 2];
+  g.setTransform(k, 0, 0, k, -tx * TS * k, -ty * TS * k);
+  try { staticWorld(); } finally { cx = keep; VIEW = null; }
+  return c;
+}
+function staticWorld() {
   world.trunks.forEach(trunk);
   decor(true);
   for (const w of world.waters) water(w, true);
   world.bodies.filter(b => b.mat === 'ground' && b.kind === 'static' && b.style !== 'stem').forEach(ground);
   thicket();
   decor(false);
+}
+function drawStatic() {
+  const k = sc * Math.min(dpr, 1.5);
+  if (k !== tileScale) { tiles.clear(); tileScale = k; }
+  const hw = vw / 2 / sc, hh = vh / 2 / sc;
+  const x0 = Math.floor((camX - hw) / TS), x1 = Math.floor((camX + hw) / TS), y0 = Math.floor((camY - hh) / TS), y1 = Math.floor((camY + hh) / TS);
+  for (let ty = y0; ty <= y1; ty++) for (let tx = x0; tx <= x1; tx++) {
+    const key = tx + ',' + ty;
+    let c = tiles.get(key);
+    if (!c) { c = paintTile(tx, ty); tiles.set(key, c); }
+    c.used = time;
+    cx.drawImage(c, tx * TS, ty * TS, TS + .5 / sc, TS + .5 / sc);
+  }
+  // paint one tile ahead per frame, in the direction of travel, so new ground is ready before it's seen
+  tileBudget = 1;
+  const ax = Math.floor((camX + Math.sign(s.vx) * (hw + TS * .5)) / TS), ay = Math.floor((camY + Math.sign(s.vy || -1) * (hh + TS * .5)) / TS);
+  for (const [tx, ty] of [[ax, ay], [x0 - 1, ay], [x1 + 1, ay], [ax, y0 - 1], [ax, y1 + 1]]) {
+    if (tileBudget <= 0) break;
+    const key = tx + ',' + ty; if (tiles.has(key)) continue;
+    tiles.set(key, paintTile(tx, ty)); tiles.get(key).used = time; tileBudget--;
+  }
+  if (tiles.size > 48) {                      // forget the tiles furthest in the past
+    const old = [...tiles].sort((a, b) => a[1].used - b[1].used).slice(0, tiles.size - 40);
+    for (const [key] of old) tiles.delete(key);
+  }
+}
+function paperOver() {                                   // everything sits on watercolour paper
+  cx.globalCompositeOperation = 'multiply'; cx.globalAlpha = .9; cx.drawImage(PAPER, 0, 0, vw, vh);
+  cx.globalCompositeOperation = 'source-over'; cx.globalAlpha = 1;
+}
+function paint() {
+  if (phase === 'cine' && cineT >= 0) { SPRIG_CINE.draw(cx, vw, vh, dpr, cineT); return; }
+  if (phase === 'end' && afterCine) { SPRIG_CINE.draw(cx, vw, vh, dpr, SPRIG_CINE.CUT + 6 + (time % 60) * .001); cx.fillStyle = 'rgb(0 0 0/.5)'; cx.fillRect(0, 0, vw, vh); return; }
+  window.camYreal = camY;
+  screenT();
+  // the soft background is painted at half size and scaled up: it's watercolour, nobody can tell, and it's far cheaper
+  const bw = Math.ceil(vw / 2), bh = Math.ceil(vh / 2);
+  if (!BG || BG.width !== bw || BG.height !== bh) { BG = document.createElement('canvas'); BG.width = bw; BG.height = bh; }
+  const keep = cx; cx = BG.getContext('2d'); cx.setTransform(.5, 0, 0, .5, 0, 0);
+  try { backdrop(); } finally { cx = keep; }
+  cx.drawImage(BG, 0, 0, vw, vh);
+  worldT();
+  drawStatic();
   world.shrooms.forEach(shroom);
   world.logs.forEach(log);
   birds();
@@ -418,6 +472,7 @@ function paint() {
   for (const q of parts) { cx.globalAlpha = 1 - q.t / q.life; disc(q.x, q.y, q.r, q.c); }
   cx.globalAlpha = 1;
   screenT();
+  paperOver();
   if (rewinding) sepia();
   if (phase === 'cine') { cx.fillStyle = `rgb(0 0 0/${clamp(1 + cineT / 1.2, 0, 1)})`; cx.fillRect(0, 0, vw, vh); }
 }
@@ -426,7 +481,9 @@ const disc = (x, y, r, c) => { cx.fillStyle = c; cx.beginPath(); cx.arc(x, y, r,
 const oval = (x, y, rx, ry, c, rot = 0) => { cx.fillStyle = c; cx.beginPath(); cx.ellipse(x, y, rx, ry, rot, 0, TAU); cx.fill(); };
 const path = pts => { cx.beginPath(); pts.forEach(([x, y], i) => i ? cx.lineTo(x, y) : cx.moveTo(x, y)); cx.closePath(); };
 const stroke = (c, w) => { cx.strokeStyle = c; cx.lineWidth = w; cx.lineCap = 'round'; cx.lineJoin = 'round'; cx.stroke(); };
+let VIEW = null;                                 // the box being painted, when it isn't the screen
 const visible = (x0, y0, x1, y1) => {
+  if (VIEW) return x1 > VIEW[0] && x0 < VIEW[2] && y1 > VIEW[1] && y0 < VIEW[3];
   const hw = vw / 2 / sc + 60, hh = vh / 2 / sc + 60;
   return x1 > camX - hw && x0 < camX + hw && y1 > camY - hh && y0 < camY + hh;
 };
@@ -434,48 +491,29 @@ const visible = (x0, y0, x1, y1) => {
 function backdrop() {
   // the background moves as if the climb were shorter, so the forest and hills stay in view most of the way up
   const camY = 2900 - (2900 - window.camYreal) * 2600 / (2900 - world.top);
-  // dusk: deep blue above, a warm band low on the horizon
   const lift = clamp((2900 - camY) / 2600, 0, 1);          // 0 on the forest floor, 1 at the top
-  const g = cx.createLinearGradient(0, 0, 0, vh);
-  g.addColorStop(0, '#162238'); g.addColorStop(.45, '#24425a'); g.addColorStop(.78, mix('#3d6a70', '#c98a5e', lift)); g.addColorStop(1, mix('#4f7a72', '#f0b779', lift));
-  cx.fillStyle = g; cx.fillRect(0, 0, vw, vh);
+  // the painted dusk sky, warming as you climb
+  cx.drawImage(SKY0, 0, 0, vw, vh);
+  if (lift > .01) { cx.globalAlpha = lift; cx.drawImage(SKY1, 0, 0, vw, vh); cx.globalAlpha = 1; }
   // a few early stars
-  for (let i = 0; i < 40; i++) { const x = (i * 197.3) % vw, y = (i * 83.7) % (vh * .45); cx.globalAlpha = .25 + .25 * Math.sin(time * 1.5 + i); disc(x, y, i % 5 ? .8 : 1.3, '#dfe9ff'); }
+  for (let i = 0; i < 30; i++) { const x = (i * 197.3) % vw, y = (i * 83.7) % (vh * .4); cx.globalAlpha = (.2 + .2 * Math.sin(time * 1.5 + i)) * (1 - lift * .6); disc(x, y, i % 5 ? .8 : 1.3, '#dfe9ff'); }
   cx.globalAlpha = 1;
-  // the low sun and its glow
-  const sx = vw * .74, sy = vh * (.58 - lift * .18);
-  const sg = cx.createRadialGradient(sx, sy, 0, sx, sy, Math.max(vw, vh) * .8);
-  sg.addColorStop(0, 'rgb(255 228 170/.95)'); sg.addColorStop(.03, 'rgb(255 200 130/.7)'); sg.addColorStop(.25, 'rgb(240 150 100/.18)'); sg.addColorStop(1, 'rgb(240 150 100/0)');
-  cx.fillStyle = sg; cx.fillRect(0, 0, vw, vh);
-  // mountains far away, with light on their ridges
-  for (const [f, base, col, rim, amp, seed] of [[.06, 1150, '#1f3348', 'rgb(255 190 140/.45)', 170, 1], [.1, 1400, '#182a3b', 'rgb(255 190 140/.3)', 120, 2]]) {
-    const y0 = vh / 2 + (base - camY) * sc * f;
-    const ridge = x => { const wx = (x - vw / 2) / sc + camX * f * 3; return y0 - (Math.sin(wx * .0031 + seed) * amp + Math.sin(wx * .0087 + seed * 2) * amp * .45 + Math.abs(Math.sin(wx * .0013 + seed)) * amp * .8) * sc * .6; };
-    cx.beginPath(); cx.moveTo(0, vh); for (let x = 0; x <= vw; x += 12) cx.lineTo(x, ridge(x)); cx.lineTo(vw, vh); cx.fillStyle = col; cx.fill();
-    cx.beginPath(); for (let x = 0; x <= vw; x += 12) x ? cx.lineTo(x, ridge(x)) : cx.moveTo(x, ridge(x)); stroke(rim, 2);
-  }
-  // forest layers, nearer is darker, with mist between them
-  layers.forEach((L, li) => {
-    const k = sc * L.f;
-    for (const tr of L.trees) {
-      const x = vw / 2 + (tr.x - camX) * k * 1.4, y = vh / 2 + (tr.y - camY) * k, r = tr.r * sc * (.45 + L.f);
-      if (x < -r * 2 || x > vw + r * 2) continue;
-      cx.fillStyle = L.c2; cx.fillRect(x - tr.tw * sc * .5, y, tr.tw * sc, vh + 2000);
-      if (tr.pine) for (let i = 0; i < 5; i++) { const w = r * (.35 + i * .2), yy = y - r * 1.3 + i * r * .42; cx.beginPath(); cx.moveTo(x, yy - r * .5); cx.lineTo(x + w, yy + r * .32); cx.lineTo(x - w, yy + r * .32); cx.fillStyle = L.c1; cx.fill(); }
-      else for (let i = 0; i < 6; i++) { const a = i / 6 * TAU; cx.fillStyle = L.c1; cx.beginPath(); cx.arc(x + Math.cos(a) * r * .5, y - r * .3 + Math.sin(a) * r * .32, r * .6, 0, TAU); cx.fill(); }
-      // a thin warm rim on the side facing the sun
-      if (li < 3) { cx.fillStyle = 'rgb(255 180 120/.07)'; cx.beginPath(); cx.arc(x + r * .35, y - r * .5, r * .5, 0, TAU); cx.fill(); }
-    }
-    const mist = cx.createLinearGradient(0, vh * .35, 0, vh);
-    mist.addColorStop(0, 'rgb(120 160 175/0)'); mist.addColorStop(1, `rgb(120 160 175/${.16 - li * .03})`);
-    cx.fillStyle = mist; cx.fillRect(0, 0, vw, vh);
+  // far mountain ranges, then bands of forest, each a repeating painting slid past at its own pace
+  const tileRow = (img, x0, y, w, h) => { for (let x = ((x0 % w) + w) % w - w; x < vw; x += w) cx.drawImage(img, x, y, w + 1, h); };
+  RANGES.forEach((M, i) => {
+    const f = [.06, .1][i], base = [1150, 1400][i];
+    const y0 = vh / 2 + (base - camY) * sc * f, k = sc * .6;          // heights shrink like before
+    const w = ART.TILE * sc, h = M.H / M.RES * k;
+    tileRow(M.c, -camX * f * 3 * sc, y0 - h + 20 / M.RES * k, w, h);
+    const yb = y0 + 20 / M.RES * k; if (yb < vh) { cx.fillStyle = i ? '#1b2a3a' : '#26364c'; cx.fillRect(0, yb - 1, vw, vh - yb + 1); }
   });
-  // warm light falling from the sun's side
-  for (const [a, w, al] of [[.52, .05, .06], [.62, .09, .05], [.8, .04, .07], [.9, .07, .04]]) {
-    const lg = cx.createLinearGradient(0, 0, 0, vh); lg.addColorStop(0, `rgb(255 210 150/${al})`); lg.addColorStop(1, 'rgb(255 210 150/0)');
-    cx.fillStyle = lg; cx.beginPath(); cx.moveTo(vw * a, 0); cx.lineTo(vw * (a + w), 0); cx.lineTo(vw * (a + w - .35), vh); cx.lineTo(vw * (a - .35), vh); cx.fill();
+  for (const B of BANDS) {
+    const k = sc * B.f, w = ART.TILE * k * 1.4, y = vh / 2 + (B.top - camY) * k, h = (B.bot - B.top) * k;
+    if (y > vh) continue;
+    tileRow(B.c, vw / 2 - camX * k * 1.4, y, w, h);
+    if (y + h < vh) { cx.fillStyle = B.under; cx.fillRect(0, y + h - 1, vw, vh - y - h + 1); }
   }
-  // a small flock that crosses now and then
+  // a small flock, far off
   const bt = (time % 40) / 14;
   if (bt < 1 && !calm.matches) for (let i = 0; i < 5; i++) {
     const x = -40 + bt * (vw + 80) + i * 18 - (i % 2) * 10, y = vh * .22 + i * 7 + Math.sin(time * 3 + i) * 3, f = Math.sin(time * 12 + i) * 3;
@@ -493,26 +531,35 @@ function backdrop() {
 
 function trunk([x, w, top, , kind], i) {
   const bot = 2900, cr = crowns[i];
-  if (!visible(x - cr.size / 2, top - cr.size / 2, x + cr.size / 2, bot)) return;
-  const hw = w / 2;
-  cx.beginPath(); cx.moveTo(x - hw * .8, top); cx.lineTo(x - hw, bot - 90); cx.quadraticCurveTo(x - hw * 1.1, bot - 10, x - hw * 2.1, bot + 6);
-  cx.lineTo(x + hw * 2.1, bot + 6); cx.quadraticCurveTo(x + hw * 1.1, bot - 10, x + hw, bot - 90); cx.lineTo(x + hw * .8, top); cx.closePath();
-  const g = cx.createLinearGradient(x - hw, 0, x + hw, 0);
-  const bk = BARK[kind] || BARK.oak;
-  g.addColorStop(0, bk[0]); g.addColorStop(.35, bk[1]); g.addColorStop(1, bk[2]);
-  cx.fillStyle = g; cx.fill();
-  if (kind === 'birch') { cx.save(); cx.clip(); for (let y = Math.max(top, camY - vh / sc); y < Math.min(bot, camY + vh / sc); y += 34) { const yy = Math.floor(y / 34) * 34; oval(x + Math.sin(yy) * hw * .5, yy, hw * .35, 2.5, '#2b2620'); } cx.restore(); }
-  cx.save(); cx.clip();
-  for (let k = -3; k <= 3; k++) {
-    const gx = x + k * hw * .28;
-    cx.beginPath(); for (let y = Math.max(top, camY - vh / sc); y < Math.min(bot, camY + vh / sc); y += 30) cx.lineTo(gx + Math.sin(y * .02 + k) * 3, y);
-    stroke('rgb(20 12 6/.4)', 2.5);
+  if (!visible(x - cr.size / 2 - w, top - cr.size / 2, x + cr.size / 2 + w, bot)) return;
+const hh = vh / 2 / sc + 60, y0 = Math.max(top, VIEW ? VIEW[1] - 30 : camY - hh), y1 = Math.min(bot + 6, VIEW ? VIEW[3] + 30 : camY + hh);
+  if (y1 > y0) {
+    // the crooked outline of the visible stretch
+    const st = 22, L = [], Rr = [];
+    for (let y = y0; ; y = Math.min(y1, y + st)) { L.push([trunkEdge(i, x, w, top, y, -1), y]); Rr.push([trunkEdge(i, x, w, top, y, 1), y]); if (y >= y1) break; }
+    const outline = () => { cx.beginPath(); L.forEach(([px, py], k) => k ? cx.lineTo(px, py) : cx.moveTo(px, py)); for (let k = Rr.length - 1; k >= 0; k--) cx.lineTo(Rr[k][0], Rr[k][1]); cx.closePath(); };
+    outline();
+    const pat = BARKV[kind] || BARKV.oak, ps = clamp(w / 150, .45, 1.5);
+    pat.setTransform(new DOMMatrix().translate(x - 80 * ps, i * 97).scale(ps));
+    cx.fillStyle = pat; cx.fill();
+    // round it: shadow on the side away from the low sun, a warm rim on the side toward it
+    const g = cx.createLinearGradient(x - w * .6, 0, x + w * .6, 0);
+    g.addColorStop(0, 'rgb(4 6 10/.72)'); g.addColorStop(.45, 'rgb(4 6 10/.18)'); g.addColorStop(.8, 'rgb(255 170 110/.04)'); g.addColorStop(1, 'rgb(255 190 130/.2)');
+    cx.fillStyle = g; cx.fill();
+    // the deeper the forest, the darker the bark
+    cx.beginPath(); L.forEach(([px, py], k) => k ? cx.lineTo(px, py) : cx.moveTo(px, py)); stroke('rgb(8 6 6/.75)', 2.5);
+    cx.beginPath(); Rr.forEach(([px, py], k) => k ? cx.lineTo(px - 1, py) : cx.moveTo(px - 1, py)); stroke('rgb(255 196 140/.32)', 1.6);
+    // knots and burls, with moss gathered on their upper side
+    for (const [o, ky, kr, mossy] of knots[i]) if (ky > y0 - 20 && ky < y1 + 20) {
+      const kx = x + o * w * .7;
+      oval(kx, ky, kr * 1.1, kr * 1.6, 'rgb(14 9 6/.7)'); cx.beginPath(); cx.ellipse(kx, ky, kr * 1.8, kr * 2.4, 0, 0, TAU); stroke('rgb(14 9 6/.3)', 1.2);
+      oval(kx + kr * .4, ky - kr * .6, kr * .5, kr * .8, 'rgb(255 200 150/.12)');
+      if (mossy) cx.drawImage(MOSS, kx - kr * 3, ky - kr * 3.6, kr * 6, kr * 3);
+    }
   }
-  for (let y = top + 120; y < bot - 100; y += 260) oval(x + Math.sin(y) * hw * .4, y, 5, 9, '#1f150d');
-  cx.restore();
   for (const [tx, ty, k] of tufts[i]) if (ty > top + 100 && visible(tx - 120, ty - 120, tx + 120, ty + 120)) {
-    const sp = sprigs[k]; cx.beginPath(); cx.moveTo(x, ty + 30); cx.quadraticCurveTo((x + tx) / 2, ty + 20, tx, ty); stroke(bk[2], 7);
-    cx.globalAlpha = .8; cx.drawImage(sp.c, tx - sp.size / 2, ty - sp.size / 2, sp.size, sp.size); cx.globalAlpha = 1;
+    const sp = sprigs[k]; cx.beginPath(); cx.moveTo(x, ty + 30); cx.quadraticCurveTo((x + tx) / 2, ty + 20, tx, ty); stroke('#2a1c13', 7);
+    cx.drawImage(sp.c, tx - sp.size / 2, ty - sp.size / 2, sp.size, sp.size);
   }
   cx.drawImage(cr.c, x - cr.size / 2, top - cr.size * .42, cr.size, cr.size);
 }
@@ -569,10 +616,12 @@ function ground(b) {
     const mx = (b.minx + b.maxx) / 2; oval(mx, b.miny + 2, (b.maxx - b.minx) / 2, 7, '#c79a62'); for (const k of [.7, .45, .2]) { cx.beginPath(); cx.ellipse(mx, b.miny + 2, (b.maxx - b.minx) / 2 * k, 7 * k, 0, 0, TAU); stroke('#9a6c3e', 1.2); }
   } else {
     const pl = st === 'plank' || st === 'rung';
-    cx.fillStyle = pl ? '#9c6e45' : '#4a3221'; cx.fill();
+    if (pl) { cx.fillStyle = '#9c6e45'; cx.fill(); }
+    else { const pat = BARKH.oak; pat.setTransform(new DOMMatrix().translate(0, b.miny).scale(.55)); cx.fillStyle = pat; cx.fill(); }
     cx.save(); cx.clip();
-    stroke(pl ? '#7a5333' : '#33221a', pl ? 4 : 9);
-    if (b.grain === 'x') for (let y = b.miny + 4; y < b.maxy; y += 5) { cx.beginPath(); cx.moveTo(b.minx, y); for (let x = b.minx; x < b.maxx; x += 30) cx.lineTo(x, y + Math.sin(x * .05 + y) * 1.4); stroke('rgb(40 26 16/.45)', 1.2); }
+    if (!pl) { const ug = cx.createLinearGradient(0, b.miny, 0, b.maxy); ug.addColorStop(0, 'rgb(255 200 140/.12)'); ug.addColorStop(.45, 'rgb(5 6 8/0)'); ug.addColorStop(1, 'rgb(5 6 8/.7)'); cx.fillStyle = ug; cx.fillRect(b.minx, b.miny, b.maxx - b.minx, b.maxy - b.miny); }
+    stroke(pl ? '#7a5333' : 'rgb(20 13 8/.8)', pl ? 4 : 5);
+    if (!pl) {} else if (b.grain === 'x') for (let y = b.miny + 4; y < b.maxy; y += 5) { cx.beginPath(); cx.moveTo(b.minx, y); for (let x = b.minx; x < b.maxx; x += 30) cx.lineTo(x, y + Math.sin(x * .05 + y) * 1.4); stroke('rgb(40 26 16/.45)', 1.2); }
     else for (let x = b.minx + 6; x < b.maxx; x += 7) { cx.beginPath(); cx.moveTo(x, b.miny); cx.lineTo(x + Math.sin(x) * 3, b.maxy); stroke('rgb(40 26 16/.45)', 1.4); }
     cx.restore();
     path(b.pts); stroke(pl ? '#4e3220' : '#24170e', 2);
@@ -724,21 +773,44 @@ function shroom(m, i) {
 }
 
 function birds() {
+  // great dark birds of the deep wood: smoky shapes you can ride, an ember for an eye
   for (const b of world.birds) {
     const p = SIM.birdAt(b, s.t), q = SIM.birdAt(b, s.t - .05), dir = p.x >= q.x ? 1 : -1;
-    if (!visible(p.x - 80, p.y - 60, p.x + 80, p.y + 50)) continue;
-    const flap = calm.matches ? .3 : Math.sin(time * 9 + b.bird * 2), ride = s.on === b.i && s.mode === 'rest';
-    // its path, faintly, so you can see where it goes
-    cx.save(); cx.setLineDash([3, 9]); cx.beginPath(); cx.moveTo(b.ax, b.ay + 6); cx.lineTo(b.bx, b.by + 6); stroke('rgb(255 240 210/.16)', 2); cx.restore();
+    if (!visible(p.x - 110, p.y - 90, p.x + 110, p.y + 70)) continue;
+    const ph = time * 5.5 + b.bird * 2, flap = calm.matches ? .3 : Math.sin(ph), ride = s.on === b.i && s.mode === 'rest';
+    cx.save(); cx.setLineDash([3, 9]); cx.beginPath(); cx.moveTo(b.ax, b.ay + 6); cx.lineTo(b.bx, b.by + 6); stroke('rgb(255 240 210/.12)', 2); cx.restore();
     cx.save(); cx.translate(p.x, p.y + 6); cx.scale(dir, 1);
-    cx.beginPath(); cx.moveTo(-6, -2); cx.quadraticCurveTo(-30, -26 * flap - 8, -54, -18 * flap - 4); cx.quadraticCurveTo(-30, -6 * flap, -6, 6); cx.fillStyle = '#2f4a66'; cx.fill();
-    oval(0, 2, 38, 11, '#3d6890'); oval(2, -3, 34, 6, '#5d8cb8');                 // the back you stand on
-    oval(4, 7, 24, 5, '#e9dcc4');
-    cx.beginPath(); cx.moveTo(-34, 0); cx.lineTo(-52, -6); cx.lineTo(-50, 8); cx.closePath(); cx.fillStyle = '#2f4a66'; cx.fill();
-    disc(36, -2, 10, '#3d6890'); disc(39, -4, 2.4, '#fff'); disc(39.6, -4, 1.3, '#111');
-    cx.beginPath(); cx.moveTo(45, -2); cx.lineTo(56, 1); cx.lineTo(45, 3); cx.fillStyle = '#f0b040'; cx.fill();
-    cx.beginPath(); cx.moveTo(6, 2); cx.quadraticCurveTo(28, -28 * -flap - 6, 50, -22 * -flap); cx.quadraticCurveTo(26, -4, 6, 8); cx.fillStyle = ride ? '#4d7aa4' : '#44709a'; cx.fill();
-    cx.beginPath(); cx.moveTo(-30, -5.5); cx.lineTo(30, -5.5); stroke('rgb(255 222 160/.7)', 1.6);
+    // a smudge of shadow around it
+    const hg = cx.createRadialGradient(0, 0, 10, 0, 0, 95); hg.addColorStop(0, 'rgb(4 6 10/.35)'); hg.addColorStop(1, 'rgb(4 6 10/0)');
+    cx.fillStyle = hg; cx.beginPath(); cx.arc(0, 0, 95, 0, TAU); cx.fill();
+    // wisps of smoke trailing off behind
+    if (!calm.matches) for (let i = 0; i < 4; i++) {
+      const tt = (time * .9 + i / 4) % 1, wx = -40 - tt * 70, wy = 2 + Math.sin(ph * .5 + i * 2) * 6 + tt * 10;
+      cx.globalAlpha = .28 * (1 - tt); oval(wx, wy, 14 + tt * 16, 5 + tt * 5, '#0a0d14', .2); cx.globalAlpha = 1;
+    }
+    const wing = (up, far) => {                              // a ragged wing, with fingered primaries
+      const lift = up * 34, col = far ? '#0b0f17' : '#141a25';
+      cx.beginPath(); cx.moveTo(-10, -2);
+      cx.quadraticCurveTo(-24, -lift * .7 - 10, -44, -lift - 6);
+      for (let f = 0; f < 5; f++) { const fx = -44 - f * 7 + f * f * .4, fy = -lift - 6 + f * (7 + up * 2); cx.lineTo(fx - 10, fy - 3); cx.lineTo(fx - 2, fy + 4); }
+      cx.quadraticCurveTo(-26, -lift * .2 + 6, -4, 8); cx.closePath();
+      cx.fillStyle = col; cx.fill(); stroke('rgb(120 140 170/.18)', 1);
+    };
+    wing(flap * .9, true);
+    // body: a sleek dark teardrop, the back flat enough to stand on
+    cx.beginPath(); cx.moveTo(-40, 0); cx.quadraticCurveTo(-20, -10, 22, -8); cx.quadraticCurveTo(44, -8, 46, 0); cx.quadraticCurveTo(40, 10, 10, 11); cx.quadraticCurveTo(-24, 10, -40, 0); cx.closePath();
+    cx.fillStyle = '#121722'; cx.fill();
+    // tail: long, split feathers
+    cx.beginPath(); cx.moveTo(-36, -2); cx.lineTo(-66, -10); cx.lineTo(-58, -1); cx.lineTo(-70, 4); cx.lineTo(-56, 6); cx.lineTo(-64, 12); cx.lineTo(-34, 5); cx.closePath(); cx.fillStyle = '#0c1018'; cx.fill();
+    // head and hooked beak
+    disc(40, -6, 9.5, '#121722');
+    cx.beginPath(); cx.moveTo(47, -9); cx.quadraticCurveTo(60, -8, 62, -2); cx.quadraticCurveTo(55, -4, 47, -2); cx.closePath(); cx.fillStyle = '#2a2a2e'; cx.fill();
+    // an ember of an eye
+    disc(43, -8, 3.2, 'rgb(255 150 60/.25)'); disc(43, -8, 1.6, '#ffb35a');
+    // feather sheen along the back, and the warm edge that says you can land here
+    cx.beginPath(); cx.moveTo(-30, -6.5); cx.quadraticCurveTo(0, -11, 30, -9); stroke(ride ? 'rgb(255 222 160/.85)' : 'rgb(255 222 160/.6)', 1.8);
+    for (let k = -24; k < 20; k += 8) { cx.beginPath(); cx.moveTo(k, -4); cx.quadraticCurveTo(k + 4, 0, k + 2, 5); stroke('rgb(120 140 170/.14)', 1); }
+    wing(-flap * .9 + .25, false);
     cx.restore();
   }
 }
@@ -969,7 +1041,7 @@ function afterimages() {
   for (const q of T) {
     cx.save(); cx.translate(q.x, q.y); cx.rotate(q.a); cx.scale(q.f, 1);
     cx.globalAlpha = q.al * Math.pow(1 - q.t / q.life, 1.4); cx.fillStyle = q.c;
-    cx.beginPath(); cx.arc(lerp(0, 1, q.T), lerp(-8, -2, q.T), 12, 0, TAU); cx.fill();
+    cx.beginPath(); cx.arc(lerp(0, 1, q.T), lerp(-8, -2, q.T), lerp(11, 9, q.T), 0, TAU); cx.fill();
     cx.beginPath(); cx.ellipse(0, lerp(9, 3, q.T), lerp(6, 14, q.T), lerp(8, 14, q.T), 0, 0, TAU); cx.fill();
     cx.restore();
   }
@@ -1071,7 +1143,7 @@ function sprig() {
   afterimages();
   cape();
 
-  const spin = Math.atan2(Math.sin(s.a), Math.cos(s.a)) * T;
+  const spin = Math.atan2(Math.sin(look.spinA), Math.cos(look.spinA)) * T;
   const ox = s.x, oy = s.y + L.sink - 1, ca = Math.cos(spin), sa = Math.sin(spin);
   const toW = (x, y) => { x *= F; return [ox + x * ca - y * sa, oy + x * sa + y * ca]; };
   cx.save();
@@ -1408,7 +1480,13 @@ function frame(now) {
   requestAnimationFrame(frame);
   const dt = Math.min(.05, (now - last) / 1000); last = now;
   tick(dt);
+  quality(dt);
+  // the physics runs in fixed steps; draw Sprig where it is between them, so motion is smooth at any refresh rate
+  const k = acc / STEP, rx = s.x, ry = s.y;
+  const lerpOk = prevS && !rewinding && phase !== 'cine' && Math.hypot(s.x - prevS.x, s.y - prevS.y) < 40;
+  if (lerpOk) { s.x = lerp(prevS.x, rx, k); s.y = lerp(prevS.y, ry, k); }
   paint();
+  s.x = rx; s.y = ry;
 }
 requestAnimationFrame(frame);
 
